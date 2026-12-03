@@ -78,9 +78,9 @@ sh deploy/obtener-certificado.sh          # primera vez, con el dominio apuntand
 docker compose -f docker-compose.prod.yml exec respaldo sh /respaldo/probar-restauracion.sh
 ```
 
-Despliegue en Google Cloud: proyecto `persica-iser`, VM `persica` (e2-small, `us-east1-b`, IP fija
-34.138.170.192), https://siduraf.redsoftdevelopers.com (https://persica.redsoftdevelopers.com redirige
-aquí por los QR impresos: `DOMINIO_ANTERIOR`), código en `/opt/persica` (tag desplegado).
+Despliegue anterior en Google Cloud (fuera de servicio desde dic 2026, VM detenida: no
+encenderla sin que el usuario lo pida): proyecto `persica-iser`, VM `persica` (e2-small,
+`us-east1-b`, IP fija 34.138.170.192), código en `/opt/persica`.
 `deploy/gcp/crear-infraestructura.sh` crea la infraestructura y `deploy/gcp/instalar-servidor.sh`
 prepara la VM y levanta el stack (también sirve para actualizar a otra versión):
 
@@ -93,11 +93,15 @@ gcloud compute ssh persica --project persica-iser --zone us-east1-b --command \
 Datos de demostración (predio, cuentas ficticias con la clave de ADMIN_CORREO):
 `docker compose -f docker-compose.prod.yml exec -e ADMIN_CORREO=<correo> api python -m app.scripts.sembrar_demostracion`.
 
-Coolify del ISER (https://temis.iser.edu.co, equipo «PROYECTO DURAZNO», proyecto «Durazno»; en
-preparación para reemplazar GCP): `docker-compose.coolify.yml` (build pack Docker Compose, repo
-privado con deploy key). Traefik de Coolify termina TLS y enruta el dominio al servicio `nginx`
-(puerto 80); sin certbot, sin `ports:`, sin carpetas del servidor montadas (servidor compartido:
-no tocar el proxy ni el servidor). Variables en Coolify según `.env.coolify.example`.
+**Producción actual: Coolify del ISER** (https://temis.iser.edu.co, equipo «PROYECTO DURAZNO»,
+proyecto «Durazno», app `durazno:main`, servidor compartido `temis-durazno`, IP 162.35.104.204):
+https://siduraf.redsoftdevelopers.com (https://persica.redsoftdevelopers.com redirige aquí por los
+QR impresos: `DOMINIO_ANTERIOR`; DNS en Hostinger). `docker-compose.coolify.yml` desde `main`
+(build pack Docker Compose); dominios asignados al servicio `nginx`, puerto 80. Traefik de Coolify
+termina TLS; sin certbot, sin `ports:`, sin carpetas del servidor montadas (servidor compartido: no
+tocar el proxy ni el servidor). Variables en Coolify según `.env.coolify.example`; la clave de la
+base y la de los JWT las genera Coolify (`SERVICE_PASSWORD_64_*`): no regenerarlas. Actualizar =
+push a `main` y **Redeploy** en Coolify. Comandos puntuales: Coolify → Terminal → contenedor `api`.
 
 La API aplica `alembic upgrade head` al arrancar. Nunca uses `docker compose down -v`
 (borra la base de datos) sin que el usuario lo pida explícitamente.
