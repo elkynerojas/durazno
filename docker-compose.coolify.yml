@@ -6,6 +6,9 @@
 #
 # Variables: se cargan en Coolify (Environment Variables → Developer View); referencia en
 # .env.coolify.example. Las marcadas con «:?» son obligatorias: Coolify no despliega sin ellas.
+# La clave de la base y la de los JWT las genera y guarda Coolify (SERVICE_PASSWORD_64_*: 64
+# caracteres sin símbolos); nadie las copia ni las pega. No las regenere: la base quedaría sin
+# acceso y se cerrarían todas las sesiones.
 # Dominios: en Coolify, servicio nginx → https://<DOMINIO>,https://<DOMINIO_ANTERIOR>.
 
 services:
@@ -14,7 +17,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-icota}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
       POSTGRES_DB: ${POSTGRES_DB:-durazno_icota}
       TZ: America/Bogota
     volumes:
@@ -37,9 +40,9 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER:-icota}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
       POSTGRES_DB: ${POSTGRES_DB:-durazno_icota}
-      SECRET_KEY: ${SECRET_KEY:?}
+      SECRET_KEY: ${SERVICE_PASSWORD_64_JWT}
       CORS_ORIGINS: ${CORS_ORIGINS:?}
       QR_URL_BASE: ${QR_URL_BASE:?}
       EVIDENCIAS_DIR: /evidencias
@@ -99,7 +102,7 @@ services:
     environment:
       PGHOST: db
       PGUSER: ${POSTGRES_USER:-icota}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGPASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
       PGDATABASE: ${POSTGRES_DB:-durazno_icota}
       DIAS_RETENCION: ${DIAS_RETENCION:-14}
       TZ: America/Bogota
