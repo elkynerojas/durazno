@@ -78,6 +78,9 @@ services:
       context: .
       dockerfile: nginx/Dockerfile.coolify
     restart: unless-stopped
+    # Puerto al que Traefik de Coolify envía el dominio (sin publicarlo en el servidor).
+    expose:
+      - "80"
     environment:
       DOMINIO: ${DOMINIO:?}
       DOMINIO_ANTERIOR: ${DOMINIO_ANTERIOR:-}
