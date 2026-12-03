@@ -1,0 +1,112 @@
+# Despliegue en Coolify (build pack «Docker Compose», servidor compartido del ISER).
+# Diferencias con docker-compose.prod.yml: el Traefik de Coolify termina TLS y enruta el dominio
+# al servicio nginx (puerto 80), así que no hay certbot, ni puertos publicados, ni IP fija, ni
+# carpetas del servidor montadas (lo prohíben las reglas del servidor compartido). Los archivos
+# de configuración van dentro de las imágenes y los datos en volúmenes con nombre.
+#
+# Variables: se cargan en Coolify (Environment Variables → Developer View); referencia en
+# .env.coolify.example. Las marcadas con «:?» son obligatorias: Coolify no despliega sin ellas.
+# Dominios: en Coolify, servicio nginx → https://<DOMINIO>,https://<DOMINIO_ANTERIOR>.
+
+services:
+  db:
+    build: ./db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-icota}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-durazno_icota}
+      TZ: America/Bogota
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      args:
+        REQUISITOS: requirements.txt
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      ENVIRONMENT: production
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-icota}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-durazno_icota}
+      SECRET_KEY: ${SECRET_KEY:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:?}
+      QR_URL_BASE: ${QR_URL_BASE:?}
+      EVIDENCIAS_DIR: /evidencias
+      TOKEN_MINUTOS: ${TOKEN_MINUTOS:-15}
+      RENOVACION_DIAS: ${RENOVACION_DIAS:-7}
+      SESION_MAX_DIAS: ${SESION_MAX_DIAS:-30}
+      INTENTOS_MAXIMOS: ${INTENTOS_MAXIMOS:-5}
+      INTENTOS_VENTANA_MINUTOS: ${INTENTOS_VENTANA_MINUTOS:-15}
+    # Un solo proceso: el límite de intentos de inicio de sesión vive en memoria. La API no
+    # publica puertos; solo la alcanza el nginx de esta misma red, que fija X-Forwarded-For con
+    # la IP real del cliente, por eso se confía en las cabeceras de cualquier IP de la red.
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+        --no-server-header --proxy-headers --forwarded-allow-ips=*
+    volumes:
+      - evidencias:/evidencias
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile.coolify
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO:?}
+      DOMINIO_ANTERIOR: ${DOMINIO_ANTERIOR:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - api
+
+  # Copia diaria de la base a las 02:00 (hora de Bogotá); conserva DIAS_RETENCION días.
+  respaldo:
+    build: ./deploy/respaldo
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-icota}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:-durazno_icota}
+      DIAS_RETENCION: ${DIAS_RETENCION:-14}
+      TZ: America/Bogota
+    volumes:
+      - respaldos:/respaldos
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  evidencias:
+  respaldos:

@@ -93,6 +93,12 @@ gcloud compute ssh persica --project persica-iser --zone us-east1-b --command \
 Datos de demostración (predio, cuentas ficticias con la clave de ADMIN_CORREO):
 `docker compose -f docker-compose.prod.yml exec -e ADMIN_CORREO=<correo> api python -m app.scripts.sembrar_demostracion`.
 
+Coolify del ISER (https://temis.iser.edu.co, equipo «PROYECTO DURAZNO», proyecto «Durazno»; en
+preparación para reemplazar GCP): `docker-compose.coolify.yml` (build pack Docker Compose, repo
+privado con deploy key). Traefik de Coolify termina TLS y enruta el dominio al servicio `nginx`
+(puerto 80); sin certbot, sin `ports:`, sin carpetas del servidor montadas (servidor compartido:
+no tocar el proxy ni el servidor). Variables en Coolify según `.env.coolify.example`.
+
 La API aplica `alembic upgrade head` al arrancar. Nunca uses `docker compose down -v`
 (borra la base de datos) sin que el usuario lo pida explícitamente.
 

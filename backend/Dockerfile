@@ -14,6 +14,10 @@ RUN pip install -r ${REQUISITOS}
 
 COPY . .
 
+# Carpeta de las fotos de hallazgos con dueño 10001 (usuario de producción): un volumen con
+# nombre nuevo hereda este dueño (docker-compose.coolify.yml).
+RUN mkdir -p /evidencias && chown 10001:10001 /evidencias
+
 EXPOSE 8000
 
 # En desarrollo docker-compose sobrescribe este comando para aplicar

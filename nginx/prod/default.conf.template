@@ -9,6 +9,11 @@ limit_req_status 429;
 
 server_tokens off;
 
+# Esquema que la API ve en X-Forwarded-Proto (snippets/proxy-api.conf). Aquí Nginx termina TLS.
+map $scheme $proto_cliente {
+    default $scheme;
+}
+
 # Peticiones a la IP o con un Host ajeno: se cierran sin respuesta (no se sirve la app ni se
 # refleja el Host en redirecciones).
 server {
