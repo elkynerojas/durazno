@@ -78,9 +78,8 @@ sh deploy/obtener-certificado.sh          # primera vez, con el dominio apuntand
 docker compose -f docker-compose.prod.yml exec respaldo sh /respaldo/probar-restauracion.sh
 ```
 
-Despliegue anterior en Google Cloud (fuera de servicio desde dic 2026, VM detenida: no
-encenderla sin que el usuario lo pida): proyecto `persica-iser`, VM `persica` (e2-small,
-`us-east1-b`, IP fija 34.138.170.192), código en `/opt/persica`.
+Despliegue anterior en Google Cloud: el proyecto `persica-iser` se eliminó el 2026-12-02 (con la
+VM, sus snapshots y la IP). `deploy/gcp/` queda solo como referencia para montar otro servidor.
 `deploy/gcp/crear-infraestructura.sh` crea la infraestructura y `deploy/gcp/instalar-servidor.sh`
 prepara la VM y levanta el stack (también sirve para actualizar a otra versión):
 
